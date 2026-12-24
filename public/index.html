@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>SUPER MICHIS 3D — Salem, Luna, Yoshi &amp; Mario Kart 3D</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Fredoka:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Dedicated Three.js 3D WebGL Canvas for Behind-the-Kart Mario Kart Mode -->
+    <canvas id="kartCanvas" width="960" height="540" class="hidden"></canvas>
+    <!-- Main 2D Canvas (3D-Relief Overworld + Platformer + Transparent Kart HUD Overlay) -->
+    <canvas id="gameCanvas" width="960" height="540"></canvas>
+
+    <!-- TOP RETRO HUD -->
+    <header id="hud" class="hidden">
+      <div class="hud-left">
+        <div class="hud-player-card">
+          <img id="hudFaceImg" class="hud-face" src="/assets/salem-face.png" alt="Jugador" />
+          <div class="hud-player-meta">
+            <div id="hudPlayerName" class="pixel-text sm">SALEM</div>
+            <div class="hud-lives">❤ <span id="hudLives">5</span></div>
+          </div>
+        </div>
+        <div class="hud-pill" title="Croquetas / Monedas (100 = 1UP)">
+          <span class="coin-icon">●</span> <span id="hudCoins">00</span>
+        </div>
+        <div class="hud-pill" id="hudPowerupPill" title="Power-Up Activo">
+          <span id="hudPowerupIcon">🐾</span> <span id="hudPowerupName">NORMAL</span>
+        </div>
+        <div class="hud-pill yoshi-pill hidden" id="hudYoshiPill" title="Estado de Yoshi y Revivir">
+          🦖 <span id="hudYoshiText">🥚1 REVIVIR</span>
+        </div>
+        <div id="hudTeammates" class="hud-teammates"></div>
+      </div>
+
+      <div class="hud-center">
+        <div id="hudLevelTitle" class="pixel-text sm gold">MAPA DE MUNDOS</div>
+        <div id="hudFishRow" class="hud-fish-row">
+          <span class="fish-slot" data-fish="0">🐟</span>
+          <span class="fish-slot" data-fish="1">🐟</span>
+          <span class="fish-slot" data-fish="2">🐟</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-score">
+          <div class="pixel-text xs muted">PUNTOS</div>
+          <div id="hudScore" class="pixel-text sm">000000</div>
+        </div>
+        <div class="hud-actions">
+          <button id="btnHudStarWorld" class="icon-btn star-btn hidden" title="Ir / Salir del Mundo Estrella">⭐</button>
+          <button id="btnHudKartQuick" class="icon-btn kart-btn hidden" title="Carreras Mario Kart">🏎️</button>
+          <button id="btnHudRoom" class="icon-btn hidden" title="Sala y QR">📡</button>
+          <button id="btnHudTrophies" class="icon-btn" title="Trofeos y Recompensas">🏆</button>
+          <button id="btnHudMute" class="icon-btn" title="Silenciar / Activar Audio">🔊</button>
+          <button id="btnHudSettings" class="icon-btn" title="Configuración">⚙️</button>
+          <button id="btnHudBack" class="icon-btn" title="Volver al Mapa / Lobby">🗺️</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- LOBBY OVERLAY -->
+    <section id="lobbyOverlay" class="overlay">
+      <div class="lobby-card">
+        <div class="lobby-header">
+          <div class="title-cats">
+            <div class="hero-badge salem-badge">
+              <img id="lobbySalemImg" src="/assets/salem-face.png" alt="Salem" />
+              <span class="badge-label red">SALEM · P1</span>
+            </div>
+            <div class="title-block">
+              <div class="snes-tag">★ EDICIÓN 3D · MARIO KART 3D · YOSHI · MUNDO ESTRELLA ★</div>
+              <h1 class="game-title">SUPER MICHIS</h1>
+              <p class="game-subtitle">5 Mundos, Mundo Estrella, Yoshi y Carreras Mario Kart</p>
+            </div>
+            <div class="hero-badge luna-badge">
+              <img id="lobbyLunaImg" src="/assets/luna-face.png" alt="Luna" />
+              <span class="badge-label teal">LUNA · P2</span>
+            </div>
+          </div>
+          <div class="lobby-quick-tools">
+            <button id="btnLobbyTrophies" class="snes-mini-btn">🏆 Trofeos</button>
+            <button id="btnLobbySettings" class="snes-mini-btn">⚙️ Config</button>
+            <button id="btnLobbyMute" class="snes-mini-btn">🔊 Audio</button>
+          </div>
+        </div>
+
+        <!-- UNIVERSAL CHARACTER SELECTOR (Applies to Solo AND Multiplayer!) -->
+        <div class="panel universal-char-panel">
+          <div class="universal-char-top">
+            <h2 class="panel-title">🎭 ELIGE TU PERSONAJE (SOLO Y MULTIJUGADOR)</h2>
+            <button id="btnOpenCreatorLobby" class="snes-mini-btn gold-btn">📸 Tomar foto / Crear mi personaje</button>
+          </div>
+          <div class="char-picker three-col">
+            <button class="char-btn selected" data-pick-cat="salem">
+              <img class="picker-face-salem" src="/assets/salem-face.png" alt="Salem" />
+              <strong class="pixel-text sm">SALEM</strong>
+              <span>Gato Negro · Gorra Roja</span>
+            </button>
+            <button class="char-btn" data-pick-cat="luna">
+              <img class="picker-face-luna" src="/assets/luna-face.png" alt="Luna" />
+              <strong class="pixel-text sm">LUNA (LUNI)</strong>
+              <span>Gata Atigrada · Turquesa</span>
+            </button>
+            <button class="char-btn" data-pick-cat="custom" id="btnPickCustomLobby">
+              <img id="lobbyCustomImg" src="/assets/salem-face.png" alt="Personaje Propio" class="custom-placeholder" />
+              <strong id="lobbyCustomName" class="pixel-text sm">MI SELFIE</strong>
+              <span id="lobbyCustomSub">Toca para crear tu personaje</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="lobby-grid">
+          <!-- Column 1: Single Player -->
+          <div class="panel">
+            <h2 class="panel-title">🎮 UN JUGADOR</h2>
+            <p class="panel-desc">Explora 5 mundos, el Mundo Estrella, monta a Yoshi y corre en los circuitos Mario Kart.</p>
+            <button id="btnStartSolo" class="snes-btn green full">▶ JUGAR SOLO</button>
+            <div class="controls-hint">
+              <span><strong>Controles PC:</strong> Flechas/WASD · Espacio/Z Saltar · Shift/X Correr/Lengua/Ítem · E/C Bajar de Yoshi · ↓ Entrar a Tubería</span>
+            </div>
+          </div>
+
+          <!-- Column 2: Multiplayer -->
+          <div class="panel">
+            <h2 class="panel-title">📡 MULTIJUGADOR (2-4)</h2>
+            <p class="panel-desc">Cooperativo en plataformas y carreras Mario Kart en tiempo real.</p>
+            <div class="mp-form">
+              <button id="btnCreateRoom" class="snes-btn gold full">★ CREAR SALA</button>
+              <div class="divider"><span>O ÚNETE CON CÓDIGO DE 4 LETRAS</span></div>
+              <div class="join-row">
+                <input id="mpRoomCodeInput" class="snes-input code-input" type="text" maxlength="4" placeholder="ABCD" />
+                <button id="btnJoinRoom" class="snes-btn blue">UNIRSE</button>
+              </div>
+              <div id="mpError" class="error-msg hidden"></div>
+            </div>
+          </div>
+
+          <!-- Column 3: Auto Web HTTPS / Wi-Fi QR -->
+          <div class="panel wifi-panel">
+            <h2 id="lobbyNetTitle" class="panel-title">📱 INVITAR AMIGOS (QR)</h2>
+            <p class="panel-desc">Escanea desde otro celular o tablet para entrar al instante:</p>
+            <div class="qr-box">
+              <img id="lobbyQrImg" alt="Código QR de invitación" />
+            </div>
+            <div id="lobbyWifiUrl" class="wifi-url">Detectando enlace...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MULTIPLAYER ROOM WAITING OVERLAY (With Exclusive Salem/Luna Locking + Custom Selfie!) -->
+    <section id="roomOverlay" class="overlay hidden">
+      <div class="modal-card room-card">
+        <div class="room-top">
+          <div>
+            <div class="pixel-text xs muted">SALA MULTIJUGADOR EN TIEMPO REAL</div>
+            <div class="room-code-display">CÓDIGO: <span id="roomCodeBadge">----</span></div>
+          </div>
+          <button id="btnLeaveRoom" class="snes-mini-btn danger">✕ Salir</button>
+        </div>
+
+        <div class="room-body">
+          <div class="room-players-col">
+            <h3 class="panel-title">JUGADORES (<span id="roomPlayerCount">1</span>/4)</h3>
+            <div id="roomPlayersList" class="players-list"></div>
+
+            <div class="my-customization">
+              <div class="pixel-text xs muted">ELIGE TU PERSONAJE EN ESTA SALA:</div>
+              <div class="room-char-grid">
+                <button id="btnRoomPickSalem" class="room-pick-btn">
+                  <img class="picker-face-salem" src="/assets/salem-face.png" alt="Salem" />
+                  <strong>Salem</strong>
+                  <small id="roomSalemStatus">Disponible</small>
+                </button>
+                <button id="btnRoomPickLuna" class="room-pick-btn">
+                  <img class="picker-face-luna" src="/assets/luna-face.png" alt="Luna" />
+                  <strong>Luna</strong>
+                  <small id="roomLunaStatus">Disponible</small>
+                </button>
+                <button id="btnRoomPickCustom" class="room-pick-btn">
+                  <img id="roomCustomPreview" src="/assets/salem-face.png" alt="Selfie" />
+                  <strong id="roomCustomLabel">Mi Selfie</strong>
+                  <small>📸 Crear / Usar</small>
+                </button>
+              </div>
+              <div class="custom-row">
+                <button id="btnRoomCycleColor" class="snes-mini-btn">🎨 Cambiar Color Gorra</button>
+                <button id="btnRoomEditSelfie" class="snes-mini-btn gold-btn">📸 Tomar Nueva Foto</button>
+              </div>
+              <div id="roomSelectError" class="error-msg hidden"></div>
+            </div>
+
+            <div class="room-start-wrap">
+              <button id="btnRoomStartGame" class="snes-btn green full">▶ ¡ENTRAR AL MAPA DE MUNDOS!</button>
+              <div id="roomWaitHostMsg" class="wait-msg hidden">Esperando a que el anfitrión inicie la aventura...</div>
+            </div>
+          </div>
+
+          <div class="room-qr-col">
+            <div class="pixel-text xs gold">ESCANEA PARA ENTRAR A ESTA SALA</div>
+            <div class="qr-box lg">
+              <img id="roomQrImg" alt="QR de Sala" />
+            </div>
+            <div id="roomWifiUrl" class="wifi-url"></div>
+            <p class="panel-desc small">¡Quien escanee este QR entra directo a la sala sin escribir el código!</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SELFIE CHARACTER CREATOR MODAL -->
+    <section id="creatorModal" class="overlay hidden">
+      <div class="modal-card creator-card">
+        <div class="modal-header">
+          <h2 class="panel-title">📸 CREAR MI PERSONAJE CON SELFIE</h2>
+          <button id="btnCloseCreator" class="snes-mini-btn">✕</button>
+        </div>
+
+        <div class="creator-grid">
+          <div class="creator-cam-col">
+            <div id="creatorCameraStage" class="camera-stage">
+              <video id="creatorVideo" autoplay playsinline muted></video>
+              <div class="face-guide-oval"></div>
+            </div>
+
+            <div id="creatorPreviewWrap" class="preview-stage hidden">
+              <img id="creatorPreviewImg" alt="Vista previa de cara recortada" />
+              <div class="setting-sub">Recorte automático transparente (96×96 px)</div>
+            </div>
+
+            <div id="creatorStatus" class="creator-status">Activa la cámara o sube una foto de tu cara.</div>
+
+            <div class="creator-cam-actions">
+              <button id="btnStartCam" class="snes-mini-btn">📷 Cámara en Vivo</button>
+              <button id="btnCaptureSelfie" class="snes-mini-btn active" disabled>✨ Capturar Selfie</button>
+              <label class="snes-mini-btn gold-btn file-btn">
+                📱 Subir / Cámara Móvil
+                <input id="creatorFileInput" type="file" accept="image/*" capture="user" hidden />
+              </label>
+            </div>
+          </div>
+
+          <div class="creator-info-col">
+            <label class="field-label">Tu Nombre en el Juego:</label>
+            <input id="creatorNameInput" class="snes-input" type="text" maxlength="14" placeholder="Ej. Carlos, Ana..." />
+
+            <label class="field-label">Color de Gorra y Traje:</label>
+            <div id="creatorColorPicker" class="color-swatch-row">
+              <button class="swatch-btn" data-creator-color="0" style="background:#e52521" title="Roja"></button>
+              <button class="swatch-btn" data-creator-color="1" style="background:#00b894" title="Turquesa"></button>
+              <button class="swatch-btn selected" data-creator-color="2" style="background:#2563eb" title="Azul"></button>
+              <button class="swatch-btn" data-creator-color="3" style="background:#9333ea" title="Violeta"></button>
+              <button class="swatch-btn" data-creator-color="4" style="background:#ea580c" title="Naranja"></button>
+              <button class="swatch-btn" data-creator-color="5" style="background:#db2777" title="Rosa"></button>
+            </div>
+
+            <p class="panel-desc small" style="text-align:left;">
+              Tu rostro se guarda en tu dispositivo (`localStorage`) y se envía comprimido a tus amigos en multijugador para que todos te vean corriendo y en tu Kart.
+            </p>
+
+            <button id="btnSaveCustomChar" class="snes-btn green full">✔ GUARDAR Y USAR PERSONAJE</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KART QUICK SELECT MODAL (Accessible from Overworld HUD) -->
+    <section id="kartModal" class="overlay hidden">
+      <div class="modal-card small-modal">
+        <div class="modal-header">
+          <h2 class="panel-title">🏎️ COPAS MARIO KART</h2>
+          <button id="btnCloseKartModal" class="snes-mini-btn">✕</button>
+        </div>
+        <p class="panel-desc">Corre 3 vueltas con ítems, turbo y derrape contra bots o tus amigos en sala:</p>
+        <div id="kartTrackList" class="kart-track-list"></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS MODAL -->
+    <section id="settingsModal" class="overlay hidden">
+      <div class="modal-card small-modal">
+        <div class="modal-header">
+          <h2 class="panel-title">⚙️ CONFIGURACIÓN</h2>
+          <button id="btnCloseSettings" class="snes-mini-btn">✕</button>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong>Estilo de Cara (Salem, Luna &amp; Selfie)</strong>
+            <div class="setting-sub">Alterna entre foto nítida o filtro pixel-art 16-bits</div>
+          </div>
+          <div class="segmented">
+            <button id="btnFacePhoto" class="seg-btn active">Foto Nítida</button>
+            <button id="btnFacePixel" class="seg-btn">Pixel-Art</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong>Gorra y Pañuelo de Héroe</strong>
+            <div class="setting-sub">Estilo Mario/Luigi sobre las caras</div>
+          </div>
+          <button id="btnToggleCap" class="snes-mini-btn active">ACTIVADO</button>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong>Música Chiptune y Efectos</strong>
+            <div class="setting-sub">Audio 100% sintético Web Audio API</div>
+          </div>
+          <button id="btnToggleAudioSetting" class="snes-mini-btn active">🔊 ACTIVO</button>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong>Controles Táctiles SNES / Kart</strong>
+            <div class="setting-sub">Mando en pantalla adaptable para móviles</div>
+          </div>
+          <div class="segmented">
+            <button class="seg-btn" data-touch-mode="auto">Auto</button>
+            <button class="seg-btn" data-touch-mode="always">Siempre</button>
+            <button class="seg-btn" data-touch-mode="off">Ocultar</button>
+          </div>
+        </div>
+
+        <div class="setting-row danger-row">
+          <div>
+            <strong>Progreso Guardado</strong>
+            <div class="setting-sub">Mundos, secretos, medallas Kart y Peces Dorados</div>
+          </div>
+          <button id="btnResetProgress" class="snes-mini-btn danger">Reiniciar</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TROPHIES & REWARDS MODAL -->
+    <section id="trophiesModal" class="overlay hidden">
+      <div class="modal-card trophies-card">
+        <div class="modal-header">
+          <h2 class="panel-title">🏆 RECOMPENSAS Y TROFEOS (v2.0)</h2>
+          <button id="btnCloseTrophies" class="snes-mini-btn">✕</button>
+        </div>
+
+        <div class="stats-summary">
+          <div class="stat-box">
+            <div class="stat-val" id="statLevels">0/19</div>
+            <div class="stat-lbl">NIVELES Y KART</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val gold" id="statFish">0/48</div>
+            <div class="stat-lbl">PECES DORADOS</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="statScore">0</div>
+            <div class="stat-lbl">PUNTOS TOTALES</div>
+          </div>
+        </div>
+
+        <div class="trophies-grid" id="trophiesGrid"></div>
+
+        <h3 class="panel-title mt">🗺️ PROGRESO EN LOS 5 MUNDOS + MUNDO ESTRELLA</h3>
+        <div class="level-progress-list" id="levelProgressList"></div>
+      </div>
+    </section>
+
+    <!-- LEVEL / KART RESULT MODAL -->
+    <section id="resultModal" class="overlay hidden">
+      <div class="modal-card small-modal center-modal">
+        <div id="resultBadge" class="result-icon">⭐</div>
+        <h2 id="resultTitle" class="game-title sm">¡NIVEL COMPLETADO!</h2>
+        <p id="resultSubtitle" class="panel-desc"></p>
+        <div id="resultStats" class="result-stats"></div>
+        <div class="result-actions">
+          <button id="btnResultPrimary" class="snes-btn green">▶ CONTINUAR AL MAPA</button>
+          <button id="btnResultSecondary" class="snes-btn blue">↻ REINTENTAR</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ADAPTIVE SNES / MARIO KART TOUCH GAMEPAD -->
+    <div id="touchControls" class="touch-controls hidden">
+      <div class="dpad-cluster">
+        <button class="dpad-btn up" data-btn="up" aria-label="Arriba">▲</button>
+        <button class="dpad-btn left" data-btn="left" aria-label="Izquierda">◀</button>
+        <div class="dpad-center"></div>
+        <button class="dpad-btn right" data-btn="right" aria-label="Derecha">▶</button>
+        <button class="dpad-btn down" data-btn="down" aria-label="Abajo">▼</button>
+      </div>
+
+      <div class="abxy-cluster">
+        <button class="snes-pad-btn btn-x" data-btn="dismount">
+          <span>X</span>
+          <small>BAJAR YOSHI</small>
+        </button>
+        <button class="snes-pad-btn btn-y" data-btn="run">
+          <span>Y</span>
+          <small>CORRER/LENGUA</small>
+        </button>
+        <button class="snes-pad-btn btn-b" data-btn="jump">
+          <span>B</span>
+          <small>SALTAR</small>
+        </button>
+        <button class="snes-pad-btn btn-a" data-btn="action">
+          <span>A</span>
+          <small>ENTRAR</small>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>

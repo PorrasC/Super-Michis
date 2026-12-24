@@ -1,0 +1,17 @@
+{
+  "name": "super-michis",
+  "version": "1.0.0",
+  "description": "Super Michis - Videojuego retro 16-bits estilo Super Mario World protagonizado por Salem y Luna con multijugador local Wi-Fi",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "extract-faces": "node scripts/extract-faces.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "qrcode": "^1.5.4",
+    "sharp": "^0.33.5",
+    "socket.io": "^4.8.1",
+    "three": "^0.188.0"
+  }
+}
